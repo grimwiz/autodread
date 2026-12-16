@@ -1,5 +1,7 @@
 script "autodread.ash";
 since r29000;
+// helpers shared with autokol and the other auto scripts (autokol's repo), such as the hoverboard's daily count
+import <autokol/autokol_common.ash>
 
 // autodread: spends turns in your clan's Dreadsylvania the way a good clanmate would.
 //   1. Ghost pencil: once an instance, take the schoolhouse pencil (buying a skeleton key with Freddy Kruegerands
@@ -427,7 +429,7 @@ boolean ad_fight(string zone)
 {
 	location loc = ad_zoneLocation(zone);
 	set_location(loc);
-	maximize(ad_setting("maximize", "mainstat, spell damage percent, moxie, 0.5 hp, 3 dr"), false);
+	maximize(autokol_hoverboardGear(ad_setting("maximize", "mainstat, spell damage percent, moxie, 0.5 hp, 3 dr")), false);
 	if(!ad_safe(loc))
 	{
 		return false;
@@ -438,6 +440,7 @@ boolean ad_fight(string zone)
 		return false;
 	}
 	int turnsBefore = my_turncount();
+	autokol_hoverboardCount();
 	boolean ok = adv1(loc, -1, "ad_spellFilter");
 	if(have_effect($effect[Beaten Up]) > 0)
 	{
@@ -457,6 +460,8 @@ boolean ad_visit(ad_place p, ad_plan plan)
 {
 	ad_info(p.name + ": " + plan.what + ".");
 	int turnsBefore = my_turncount();
+	if(autokol_hoverboardOff()) maximize(autokol_hoverboardGear(ad_setting("maximize", "mainstat, spell damage percent, moxie, 0.5 hp, 3 dr")), false);
+	autokol_hoverboardCount();	//a noncombat spends a turn in whatever is worn
 	string page = visit_url("clan_dreadsylvania.php?action=forceloc&loc=" + p.shortcut);
 	string shortcutPage = page;		// KoL's reply to the shortcut itself, for the report if it doesn't take
 	if(page.contains_text("choice.php") || handling_choice())
