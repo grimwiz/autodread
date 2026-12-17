@@ -27,49 +27,16 @@ import <autokol/autokol_common.ash>
 // ---------------------------------------------------------------- logging and settings
 // Settings are ordinary KoLmafia properties, changed with "set autodread_<name> = <value>".
 
-void ad_info(string msg)
-{
-	print("[autodread] " + msg, "blue");
-}
+void ad_info(string msg) { autokol_info("autodread", msg); }
 
-void ad_warn(string msg)
-{
-	print("[autodread] " + msg, "red");
-}
+void ad_warn(string msg) { autokol_warn("autodread", msg); }
 
-void ad_debug(string msg)
-{
-	if(get_property("autodread_debug").to_boolean())
-	{
-		print("[autodread debug] " + msg, "gray");
-	}
-}
+void ad_debug(string msg) { autokol_debug("autodread", msg); }
 
-string ad_setting(string name, string fallback)
-{
-	string value = get_property("autodread_" + name);
-	return value == "" ? fallback : value;
-}
+string ad_setting(string name, string fallback) { return autokol_setting("autodread", name, fallback); }
 
-string[string] ad_savedPrefs;
 
-void ad_overrideProperty(string prop, string value)
-{
-	if(!(ad_savedPrefs contains prop))
-	{
-		ad_savedPrefs[prop] = get_property(prop);
-	}
-	set_property(prop, value);
-}
 
-void ad_restoreProperties()
-{
-	foreach prop, value in ad_savedPrefs
-	{
-		set_property(prop, value);
-	}
-	clear(ad_savedPrefs);
-}
 
 // ---------------------------------------------------------------- the places
 // The nine noncombats (three per zone). shortcut: the map shortcut number, also ghostPencilN and
@@ -349,16 +316,16 @@ void ad_setPlaceChoices()
 	foreach i, p in ad_places()
 	{
 		ad_plan plan = ad_planFor(p);
-		ad_overrideProperty("choiceAdventure" + p.choice, plan.top.to_string());
+		autokol_override("choiceAdventure" + p.choice, plan.top.to_string());
 		if(plan.sub > 0)
 		{
-			ad_overrideProperty("choiceAdventure" + plan.sub, plan.subOption.to_string());
+			autokol_override("choiceAdventure" + plan.sub, plan.subOption.to_string());
 		}
 	}
 	//bosses: run away (no turn). Penne Basil and friends fight them.
 	foreach n in $ints[758, 759, 760]
 	{
-		ad_overrideProperty("choiceAdventure" + n, "2");
+		autokol_override("choiceAdventure" + n, "2");
 	}
 }
 
@@ -654,8 +621,8 @@ boolean ad_turn()
 			ad_place square = ad_places()[4];
 			if(!ad_schoolUnlocked())
 			{
-				ad_overrideProperty("choiceAdventure733", "1");	//the key opens the schoolhouse door for the clan
-				ad_overrideProperty("choiceAdventure734", "2");
+				autokol_override("choiceAdventure733", "1");	//the key opens the schoolhouse door for the clan
+				autokol_override("choiceAdventure734", "2");
 			}
 			if(ad_recorded(square))
 			{
@@ -833,7 +800,7 @@ void main(string... args)
 	}
 	try
 	{
-		ad_overrideProperty("choiceAdventureScript", "");
+		autokol_override("choiceAdventureScript", "");
 		if(words[0] == "pencil" || words[0] == "map")
 		{
 			int limit = count(words) > 1 && words[1].to_int() > 0 ? words[1].to_int() : -1;
@@ -846,6 +813,6 @@ void main(string... args)
 	}
 	finally
 	{
-		ad_restoreProperties();
+		autokol_restoreOverrides();
 	}
 }
