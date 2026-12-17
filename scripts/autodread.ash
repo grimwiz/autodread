@@ -693,6 +693,10 @@ void ad_runPencil(boolean recordPlace, int maxTurns)
 				: recordPlace ? "No place left to record in this instance." : "This instance's ghost pencil is collected.");
 			break;
 		}
+		if(autokol_overdrunk("autodread"))
+		{
+			break;
+		}
 		if(my_adventures() <= reserve)
 		{
 			ad_diet();
@@ -725,6 +729,10 @@ void ad_run(int maxTurns)
 	int stuck = 0;
 	while(maxTurns < 0 || my_turncount() - start < maxTurns)
 	{
+		if(autokol_overdrunk("autodread"))
+		{
+			break;
+		}
 		if(my_adventures() <= reserve)
 		{
 			ad_diet();	//eat and drink rather than stop (the diet shared by every auto script)
