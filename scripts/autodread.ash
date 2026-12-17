@@ -329,15 +329,8 @@ void ad_setPlaceChoices()
 
 boolean ad_safe(location loc)
 {
-	int worst = 0;
-	foreach i, mon in get_monsters(loc)
-	{
-		if(!mon.boss)
-		{
-			worst = max(worst, expected_damage(mon));
-		}
-	}
-	if(worst * ad_setting("dangerRounds", "3").to_int() >= my_maxhp() * 0.9)
+	int worst = autokol_worstHit(loc, false, true);
+	if(autokol_hitsTooHard(worst, ad_setting("dangerRounds", "3").to_int(), 0.9))
 	{
 		ad_warn("Skipping " + loc + ": its monsters can hit for about " + worst + " a round, and you have " + my_maxhp() + " HP.");
 		return false;
@@ -374,16 +367,9 @@ string ad_spellFilter(int round, monster enemy, string text)
 
 boolean ad_recover()
 {
-	if(my_hp() < my_maxhp() * 0.8)
-	{
-		restore_hp(my_maxhp());
-	}
 	skill sk = ad_spell($monster[none]);
 	int want = sk == $skill[none] ? 0 : mp_cost(sk) * ad_setting("castsReady", "4").to_int();
-	if(my_mp() < want)
-	{
-		restore_mp(min(my_maxmp(), want));
-	}
+	autokol_recover(0.8, want, want, false);	//inside "try" now (plan step 20)
 	return my_hp() >= my_maxhp() * 0.5 && my_mp() >= min(want, my_maxmp()) && have_effect($effect[Beaten Up]) == 0;
 }
 
