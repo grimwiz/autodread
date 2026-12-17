@@ -251,11 +251,6 @@ record ad_plan
 	string what;
 };
 
-int ad_owned(item it)
-{
-	return item_amount(it) + closet_amount(it) + storage_amount(it) + display_amount(it) + equipped_amount(it);
-}
-
 ad_plan ad_planFor(ad_place p)
 {
 	if(ad_pencils() > 0 && !ad_recorded(p))
@@ -293,7 +288,7 @@ ad_plan ad_planFor(ad_place p)
 			break;
 		case 745:
 			//one banana makes the one lock impression you need; the replica key also needs a Moxie class and music box parts
-			if(!ad_section["Castle"].contains_text("got a wax banana") && ad_owned($item[wax banana]) + ad_owned($item[complicated lock impression]) + ad_owned($item[replica key]) == 0)
+			if(!ad_section["Castle"].contains_text("got a wax banana") && autokol_heldAnywhere($item[wax banana], true) + autokol_heldAnywhere($item[complicated lock impression], true) + autokol_heldAnywhere($item[replica key], true) == 0)
 				return new ad_plan(3, 748, 3, "the wax banana");
 			if(!ad_section["Castle"].contains_text("roast beast"))
 				return new ad_plan(3, 748, 1, "the roast");
@@ -470,18 +465,6 @@ boolean ad_getKey()
 // Each drink counts its average adventures. Drinks you hold that cost little per sheet go first; then the
 // cheapest per sheet of a few cocktails from the mall, within autodread_carriageBudget meat.
 
-float ad_avgAdventures(item it)
-{
-	matcher m = create_matcher("(\\d+)(?:-(\\d+))?", it.adventures);
-	if(!m.find())
-	{
-		return 0;
-	}
-	float low = m.group(1).to_float();
-	float high = m.group(2) == "" ? low : m.group(2).to_float();
-	return (low + high) / 2;
-}
-
 boolean ad_feed(item it, int qty)
 {
 	ad_info("Giving the carriageman " + qty + " " + it + ".");
@@ -499,7 +482,7 @@ void ad_carriage(int sheets, string zone)
 	float maxPerSheet = ad_setting("carriageMaxPerSheet", "30").to_float();
 	foreach it in get_inventory()
 	{
-		float adv = ad_avgAdventures(it);
+		float adv = autokol_avgAdventures(it);
 		if(need <= 0 || it.inebriety <= 0 || adv <= 0 || !it.tradeable || it.quest || it == $item[Instant Karma])
 		{
 			continue;
@@ -519,17 +502,17 @@ void ad_carriage(int sheets, string zone)
 	foreach name in $strings[pink pony, slip 'n' slide, sidecar, fuzzbump, roll in the hay]
 	{
 		item it = name.to_item();
-		float adv = ad_avgAdventures(it);
+		float adv = autokol_avgAdventures(it);
 		if(it != $item[none] && adv > 0 && mall_price(it) > 0
-			&& (best == $item[none] || mall_price(it) / adv < mall_price(best) / ad_avgAdventures(best)))
+			&& (best == $item[none] || mall_price(it) / adv < mall_price(best) / autokol_avgAdventures(best)))
 		{
 			best = it;
 		}
 	}
-	if(need > 0 && best != $item[none] && mall_price(best) / ad_avgAdventures(best) <= maxPerSheet)
+	if(need > 0 && best != $item[none] && mall_price(best) / autokol_avgAdventures(best) <= maxPerSheet)
 	{
-		int qty = min(ceil(need / ad_avgAdventures(best)), budget / max(1, mall_price(best)));
-		if(qty > 0 && buy(qty, best, ceil(maxPerSheet * ad_avgAdventures(best))) > 0)
+		int qty = min(ceil(need / autokol_avgAdventures(best)), budget / max(1, mall_price(best)));
+		if(qty > 0 && buy(qty, best, ceil(maxPerSheet * autokol_avgAdventures(best))) > 0)
 		{
 			ad_feed(best, min(qty, item_amount(best)));
 		}
