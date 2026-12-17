@@ -2,6 +2,7 @@ script "autodread.ash";
 since r29000;
 // helpers shared with autokol and the other auto scripts (autokol's repo), such as the hoverboard's daily count
 import <autokol/autokol_common.ash>
+import <autokol/autokol_diet.ash>
 
 // autodread: spends turns in your clan's Dreadsylvania the way a good clanmate would.
 //   1. Ghost pencil: once an instance, take the schoolhouse pencil (buying a skeleton key with Freddy Kruegerands
@@ -648,6 +649,13 @@ boolean ad_pencilWorkLeft(boolean recordPlace)
 
 // The ghost pencil and the zones, then stop: the turns are wanted elsewhere (user, 2026-11-20: grimwiz levels in the
 // sea to 15, does this, and goes back to the sea for Dad Sea Monkee).
+// the shared diet (autokol_diet.ash), with Fishy off: Dreadsylvania is on land
+void ad_diet()
+{
+	autokol_dietScript = "autodread";
+	autokol_diet();
+}
+
 void ad_runPencil(boolean recordPlace, int maxTurns)
 {
 	if(!ad_readLog())
@@ -687,7 +695,7 @@ void ad_runPencil(boolean recordPlace, int maxTurns)
 		}
 		if(my_adventures() <= reserve)
 		{
-			cli_execute("autosea diet");
+			ad_diet();
 		}
 		if(my_adventures() <= reserve)
 		{
@@ -719,7 +727,7 @@ void ad_run(int maxTurns)
 	{
 		if(my_adventures() <= reserve)
 		{
-			cli_execute("autosea diet");	//eat and drink rather than stop (autosea fills the organs for every auto script)
+			ad_diet();	//eat and drink rather than stop (the diet shared by every auto script)
 		}
 		if(my_adventures() <= reserve)
 		{
