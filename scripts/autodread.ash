@@ -762,6 +762,11 @@ void main(string... args)
 	int turns = words[0] == "" || words[0] == "pencil" || words[0] == "map" ? -1 : words[0].to_int();
 	// KoL turns everyone below level 15 away ("You must be at least level 15 to handle this spooky place."), and
 	// KoLmafia doesn't recognise that page, so say so here rather than fail at the first adventure.
+	if(autokol_clanAreaClosed($location[Dreadsylvanian Woods]))
+	{
+		ad_warn("You're not in a clan, so there's no Dreadsylvania to play.");
+		return;
+	}
 	if(my_level() < 15)
 	{
 		ad_warn("Dreadsylvania needs level 15 and you're level " + my_level() + ", so there's nothing to do there yet.");
