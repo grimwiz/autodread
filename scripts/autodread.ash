@@ -499,7 +499,12 @@ void ad_carriage(int sheets, string zone)
 	if(need > 0 && best != $item[none] && mall_price(best) / autokol_avgAdventures(best) <= maxPerSheet)
 	{
 		int qty = min(ceil(need / autokol_avgAdventures(best)), budget / max(1, mall_price(best)));
-		if(qty > 0 && buy(qty, best, ceil(maxPerSheet * autokol_avgAdventures(best))) > 0)
+		if(qty > 0)
+		{
+			autokol_getUnder("autodread", qty, best, ceil(maxPerSheet * autokol_avgAdventures(best)), false,
+				"autodread_carriageMaxPerSheet x adventures");
+		}
+		if(qty > 0 && item_amount(best) > 0)
 		{
 			ad_feed(best, min(qty, item_amount(best)));
 		}
