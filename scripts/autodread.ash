@@ -391,17 +391,7 @@ boolean ad_fight(string zone)
 	int turnsBefore = my_turncount();
 	autokol_hoverboardCount();
 	boolean ok = adv1(loc, -1, "ad_spellFilter");
-	if(have_effect($effect[Beaten Up]) > 0)
-	{
-		ad_warn("Beaten up in " + loc + ". Stopping.");
-		return false;
-	}
-	if(!ok && my_turncount() == turnsBefore)
-	{
-		ad_warn("The adventure at " + loc + " didn't happen. KoLmafia's reason is in the CLI just above.");
-		return false;
-	}
-	return true;
+	return autokol_advAfter("autodread", loc, ok, turnsBefore, "");
 }
 
 // a recorded place, by map shortcut (1 adventure); the choices set above do the rest
