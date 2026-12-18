@@ -333,7 +333,8 @@ boolean ad_safe(location loc)
 	int worst = autokol_worstHit(loc, false, true);
 	if(autokol_hitsTooHard(worst, ad_setting("dangerRounds", "3").to_int(), 0.9))
 	{
-		ad_warn("Skipping " + loc + ": its monsters can hit for about " + worst + " a round, and you have " + my_maxhp() + " HP.");
+		ad_warn("Skipping " + loc + ": its monsters do about " + worst + " a round on average (" + autokol_worstMonster + ": hits of about "
+			+ expected_damage(autokol_worstMonster) + ", landing " + round(100 * autokol_monsterHitChance(autokol_worstMonster)) + "% of the time), and you have " + my_maxhp() + " HP.");
 		return false;
 	}
 	return true;

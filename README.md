@@ -67,7 +67,7 @@ autodread status    show the instance, your noncombats and your map, without adv
 | `stopAt` | `950` | kills at which a zone is held back... |
 | `othersAt` | `900` | ...unless both other zones have at least this many |
 | `maximize` | `mainstat, spell damage percent, moxie, 0.5 hp, 3 dr` | maximizer terms for fights |
-| `dangerRounds` | `3` | rounds of expected damage that must fit in 90% of your HP |
+| `dangerRounds` | `3` | rounds of damage that must fit in 90% of your HP, each round a hit times the chance it lands against your Moxie |
 | `castsReady` | `4` | casts of your spell to have MP for before each fight |
 | `carriage` | `true` | feed the carriageman when a zone is shut |
 | `carriageMaxPerSheet` | `30` | most meat per sheet a drink may cost to be given away |
