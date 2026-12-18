@@ -330,14 +330,7 @@ void ad_setPlaceChoices()
 
 boolean ad_safe(location loc)
 {
-	int worst = autokol_worstHit(loc, false, true);
-	if(autokol_hitsTooHard(worst, ad_setting("dangerRounds", "3").to_int(), 0.9))
-	{
-		ad_warn("Skipping " + loc + ": its monsters do about " + worst + " a round on average (" + autokol_worstMonster + ": hits of about "
-			+ expected_damage(autokol_worstMonster) + ", landing " + round(100 * autokol_monsterHitChance(autokol_worstMonster)) + "% of the time), and you have " + my_maxhp() + " HP.");
-		return false;
-	}
-	return true;
+	return autokol_zoneSafe("autodread", loc, $monster[none], ad_setting("dangerRounds", "3").to_int(), 0.9, false, true, "");
 }
 
 skill ad_spell(monster enemy)
@@ -718,39 +711,10 @@ void ad_runPencil(boolean recordPlace, int maxTurns)
 		+ " for the next place that isn't on your map." : "."));
 }
 
+// the turn loop shared by the clan scripts (autokol_turnLoop)
 void ad_run(int maxTurns)
 {
-	int start = my_turncount();
-	int reserve = ad_setting("advReserve", "0").to_int();
-	int stuck = 0;
-	while(maxTurns < 0 || my_turncount() - start < maxTurns)
-	{
-		if(autokol_overdrunk("autodread"))
-		{
-			break;
-		}
-		if(my_adventures() <= reserve)
-		{
-			ad_diet();	//eat and drink rather than stop (the diet shared by every auto script)
-		}
-		if(my_adventures() <= reserve)
-		{
-			ad_info("Out of adventures (reserve " + reserve + "), and nothing more worth eating or drinking.");
-			break;
-		}
-		int before = my_turncount();
-		if(!ad_turn())
-		{
-			break;
-		}
-		stuck = my_turncount() == before ? stuck + 1 : 0;
-		if(stuck >= 3)
-		{
-			ad_warn("Three steps in a row spent no turn. Stopping so it doesn't spin.");
-			break;
-		}
-	}
-	ad_info("Spent " + (my_turncount() - start) + " turns.");
+	autokol_turnLoop("autodread", maxTurns, ad_setting("advReserve", "0").to_int(), "ad_turn", "ad_diet", "");
 }
 
 void main(string... args)
