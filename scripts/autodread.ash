@@ -3,6 +3,7 @@ since r29000;
 // helpers shared with autokol and the other auto scripts (autokol's repo), such as the hoverboard's daily count
 import <autokol/autokol_common.ash>
 import <autokol/autokol_diet.ash>
+import <autokol/autokol_upgrade.ash>
 
 // autodread: spends turns in your clan's Dreadsylvania the way a good clanmate would.
 //   1. Ghost pencil: once an instance, take the schoolhouse pencil (buying a skeleton key with Freddy Kruegerands
@@ -330,39 +331,24 @@ void ad_setPlaceChoices()
 
 boolean ad_safe(location loc)
 {
-	return autokol_zoneSafe("autodread", loc, $monster[none], ad_setting("dangerRounds", "3").to_int(), 0.9, false, true, "");
+	//the one zone this turn plays: too dangerous means stuck, so autokol's stat potions go on first (autokol_zoneSafeBuffed)
+	return autokol_zoneSafeBuffed("autodread", loc, $monster[none], ad_setting("dangerRounds", "3").to_int(), 0.9, false, true, "");
 }
 
-skill ad_spell(monster enemy)
-{
-	boolean ghost = enemy.to_string().contains_text("ghost");
-	foreach sk in $skills[Saucegeyser, Saucestorm, Weapon of the Pastalord, Stream of Sauce, Cannelloni Cannon]
-	{
-		if(ghost && (sk == $skill[Weapon of the Pastalord] || sk == $skill[Cannelloni Cannon]))
-		{
-			continue;	//physical
-		}
-		if(have_skill(sk))
-		{
-			return sk;
-		}
-	}
-	return $skill[none];
-}
-
+// the spell: autokol's shared choice (autokol_pickSpell; physical spells do nothing to ghosts there)
 string ad_spellFilter(int round, monster enemy, string text)
 {
-	skill sk = ad_spell(enemy);
-	if(sk != $skill[none] && my_mp() >= mp_cost(sk))
+	autokol_spell sp = autokol_pickSpell(enemy, monster_hp(), true);
+	if(sp.sk != $skill[none])
 	{
-		return "skill " + sk;
+		return "skill " + sp.sk;
 	}
 	return "runaway";	//better than melee here
 }
 
 boolean ad_recover()
 {
-	skill sk = ad_spell($monster[none]);
+	skill sk = autokol_strongestSpell($monster[none], false);	//MP for the hardest-hitting fights
 	int want = sk == $skill[none] ? 0 : mp_cost(sk) * ad_setting("castsReady", "4").to_int();
 	autokol_recover(0.8, want, want, false);	//inside "try" now (plan step 20)
 	return my_hp() >= my_maxhp() * 0.5 && my_mp() >= min(want, my_maxmp()) && have_effect($effect[Beaten Up]) == 0;
@@ -372,7 +358,8 @@ boolean ad_fight(string zone)
 {
 	location loc = ad_zoneLocation(zone);
 	set_location(loc);
-	maximize(autokol_hoverboardGear(ad_setting("maximize", "mainstat, spell damage percent, moxie, 0.5 hp, 3 dr")), false);
+	//autokol's gear value (autokol_wearFor): spells only, survival and damage priced by the fight model
+	autokol_wearFor("autodread", loc, $monster[none], autokol_hoverboardGear(ad_setting("maximize", "spellonly")));
 	if(!ad_safe(loc))
 	{
 		return false;
@@ -393,7 +380,7 @@ boolean ad_visit(ad_place p, ad_plan plan)
 {
 	ad_info(p.name + ": " + plan.what + ".");
 	int turnsBefore = my_turncount();
-	if(autokol_hoverboardOff()) maximize(autokol_hoverboardGear(ad_setting("maximize", "mainstat, spell damage percent, moxie, 0.5 hp, 3 dr")), false);
+	if(autokol_hoverboardOff()) autokol_wearFor("autodread", my_location(), $monster[none], autokol_hoverboardGear(ad_setting("maximize", "spellonly")));
 	autokol_hoverboardCount();	//a noncombat spends a turn in whatever is worn
 	string page = visit_url("clan_dreadsylvania.php?action=forceloc&loc=" + p.shortcut);
 	string shortcutPage = page;		// KoL's reply to the shortcut itself, for the report if it doesn't take
@@ -719,6 +706,7 @@ void ad_run(int maxTurns)
 
 void main(string... args)
 {
+	autokol_spellFilterOn = true;	//its fights use autokol's shared spell choice, so the danger check counts that spell's rounds
 	string joined = "";
 	foreach i, a in args
 	{
@@ -751,6 +739,10 @@ void main(string... args)
 	try
 	{
 		autokol_override("choiceAdventureScript", "");
+		//autokol's upgrade check (autokol_upgradeFor: its budget and rules), scoring gear by what autodread wears (user,
+		//2026-12-20: "The regular upgrade loop should be part of the shared functions")
+		autokol_upgradeFor(ad_setting("maximize", "mainstat, spell damage percent, moxie, 0.5 hp, 3 dr"), "");
+		autokol_logStats("autodread", "start");
 		if(words[0] == "pencil" || words[0] == "map")
 		{
 			int limit = count(words) > 1 && words[1].to_int() > 0 ? words[1].to_int() : -1;
@@ -759,6 +751,7 @@ void main(string... args)
 		else
 		{
 			ad_run(turns);
+			autokol_logStats("autodread", "stop");
 		}
 	}
 	finally
