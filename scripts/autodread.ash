@@ -12,7 +12,7 @@ import <autokol/autokol_upgrade.ash>
 //      straight away by map shortcut (1 turn); the action taken is the Freddy Kruegerand or rare-item option.
 //      It never takes an option that banishes an element or a monster type (that makes the zone harder for
 //      everyone) and never fights a boss.
-//   3. Fights, with spells only, in the zone furthest from done, keeping the clan rule: don't take a zone to
+//   3. Fights, with spells only, sharing turns by how many each zone has left, keeping the clan rule: don't take a zone to
 //      100% until the other two are near completion (a ready boss shuts that zone's noncombats for everyone).
 //   4. The carriageman: if the Village or Castle is still shut, feed him drinks to open it.
 //
@@ -332,7 +332,9 @@ void ad_setPlaceChoices()
 boolean ad_safe(location loc)
 {
 	//the one zone this turn plays: too dangerous means stuck, so autokol's stat potions go on first (autokol_zoneSafeBuffed)
-	return autokol_zoneSafeBuffed("autodread", loc, $monster[none], ad_setting("dangerRounds", "3").to_int(), 0.9, false, true, "");
+	//only monsters that can appear now: KoLmafia lists Mayor Ghost for the Village without marking him a boss, and counting
+	//him stopped a run at 80% (2026-12-23), though he can't come before 100%
+	return autokol_zoneSafeBuffed("autodread", loc, $monster[none], ad_setting("dangerRounds", "3").to_int(), 0.9, true, true, "");
 }
 
 // the spell: autokol's shared choice (autokol_pickSpell; physical spells do nothing to ghosts there)
@@ -524,6 +526,30 @@ void ad_status()
 
 // ---------------------------------------------------------------- the run
 
+boolean ad_mapOnly = false;	// "autodread map": fight only where a place that isn't on the map can turn up
+
+// One of these zones that's open and the clan rule allows, picked by chance in proportion to the turns left before its
+// boss ("" for none), so the zones finish together (user, 2026-12-23: "should weight zones according to the turns before
+// the boss")
+string ad_weightedZone(boolean[string] zones, int sheets)
+{
+	int[string] left;
+	int total = 0;
+	foreach zone in zones
+	{
+		if(!ad_zoneReachable(zone, sheets) || !ad_mayFight(zone)) continue;
+		left[zone] = 1000 - ad_kills[zone];
+		total += left[zone];
+	}
+	int roll = total > 1 ? random(total) : 0;
+	foreach zone, n in left
+	{
+		if(roll < n) return zone;
+		roll -= n;
+	}
+	return "";
+}
+
 // one useful thing; false when there's nothing left (said why)
 boolean ad_turn()
 {
@@ -543,16 +569,32 @@ boolean ad_turn()
 	}
 	ad_setPlaceChoices();
 
-	//1. a pencil in hand: go where an unrecorded place can turn up (no shortcut to it, by definition)
+	//0. Freddy Kruegerands before any fight (user, 2026-12-23: "use turns to collect krugerands before killing, they are why
+	//we are playing at the moment"): the places on the map where this instance still has some for us. The clan's 10 a
+	//place are shared, so waiting can lose them.
+	foreach i, p in ad_places()
+	{
+		ad_plan plan = ad_planFor(p);
+		if(plan.what.starts_with("Freddies") && ad_recorded(p) && ad_zoneReachable(p.zone, sheets))
+		{
+			return ad_visit(p, plan);
+		}
+	}
+
+	boolean[string] zones = $strings[Woods, Village, Castle];
+	//1. a pencil in hand, and a zone we can fight in where an unrecorded place can turn up (no shortcut to it, by
+	//definition): fight on, in any zone by its turns left, or only in those zones for "autodread map"
 	if(ad_pencils() > 0)
 	{
+		boolean[string] hunt;
 		foreach i, p in ad_places()
 		{
-			if(!ad_recorded(p) && !ad_placeUsed(p) && ad_zoneReachable(p.zone, sheets) && ad_mayFight(p.zone))
-			{
-				ad_debug("holding a pencil: adventuring in the " + p.zone + " for " + p.name);
-				return ad_fight(p.zone);
-			}
+			if(!ad_recorded(p) && !ad_placeUsed(p)) hunt[p.zone] = true;
+		}
+		string zone = ad_weightedZone(hunt, sheets);
+		if(zone != "")
+		{
+			return ad_fight(ad_mapOnly ? zone : ad_weightedZone(zones, sheets));
 		}
 	}
 	//2. take this instance's pencil (the Village Square is on your map)
@@ -586,21 +628,14 @@ boolean ad_turn()
 			return ad_visit(p, plan);
 		}
 	}
-	//4. fight where it helps most: the reachable zone furthest from done that the clan rule allows
-	string best = "";
-	foreach zone in $strings[Woods, Village, Castle]
-	{
-		if(ad_zoneReachable(zone, sheets) && ad_mayFight(zone) && (best == "" || ad_kills[zone] < ad_kills[best]))
-		{
-			best = zone;
-		}
-	}
-	if(best == "")
+	//4. fight, in a zone picked by its turns left
+	string zone = ad_weightedZone(zones, sheets);
+	if(zone == "")
 	{
 		ad_info("Nothing left to do: every reachable zone is at its boss or held back by the clan rule (don't take a zone to 100% before the others are near completion).");
 		return false;
 	}
-	return ad_fight(best);
+	return ad_fight(zone);
 }
 
 // What "autodread pencil" still has to do in this instance: collect this instance's pencil. "autodread map" also
@@ -634,6 +669,7 @@ void ad_diet()
 
 void ad_runPencil(boolean recordPlace, int maxTurns)
 {
+	ad_mapOnly = recordPlace;
 	if(!ad_readLog())
 	{
 		ad_warn("Your clan has no Dreadsylvania instance open.");

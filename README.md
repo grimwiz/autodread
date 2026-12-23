@@ -24,10 +24,11 @@ autodread status    show the instance, your noncombats and your map, without adv
 1. **Ghost pencil.** Once an instance, each player can take a ghost pencil from the schoolhouse in the Village Square
    (10 a clan). If you still have places to record, autodread takes it. If the schoolhouse is locked, it first buys a
    Dreadsylvanian skeleton key at the Terrified Eagle Inn (25 Freddy Kruegerands), which unlocks it for the whole clan.
-   It then adventures in a zone with a place you haven't recorded and uses the pencil there (option 5). That adds a
-   permanent shortcut to your map.
+   It then uses the pencil at the first place you haven't recorded that turns up in a fight zone (option 5). That adds a
+   permanent shortcut to your map. `autodread map` fights only in zones that still have such a place.
 2. **Your noncombats.** Each player gets one action per place per instance. Places on your map are reached straight
-   away by shortcut (1 turn). It takes the option you usually take:
+   away by shortcut (1 turn). The ones that give Freddy Kruegerands come first of all, before the pencil hunt and any
+   fight. It takes the option you usually take:
 
    | Place | Action |
    |---|---|
@@ -43,8 +44,8 @@ autodread status    show the instance, your noncombats and your map, without adv
    Freddy options stop at the clan's 10 a instance. It **never** takes an option that banishes an element or a monster
    type: those make a zone harder for everyone. Skid Row's loot needs a Moxie class, so it's skipped.
 3. **Fights**, with spells only (Saucegeyser first). Every Dread fight you've lost was a melee macro, and ghosts can't
-   be hurt physically. It fights in the reachable zone furthest from done, and **never fights a boss** (it runs away,
-   which costs no turn).
+   be hurt physically. Each turn it picks a reachable zone by chance, weighted by the turns left before its boss, so
+   the zones finish together. It **never fights a boss** (it runs away, which costs no turn).
 4. **The carriageman.** If the Village or Castle is still shut, it feeds him drinks: each drink counts its average
    adventures, and he needs 1,000 for the Village and 2,000 for the Castle. Cheap drinks you hold go first. Then it
    buys the cheapest of a few cocktails per sheet, within `autodread_carriageBudget`.
